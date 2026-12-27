@@ -1,0 +1,27 @@
+# Generated Python/Jython files
+__pycache__/
+*.pyc
+*.pyo
+*$py.class
+*.class
+# Local IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+# Never commit evidence, case exports, or logs
+*.log
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.xlsx
+*.e01
+*.E01
+*.ad1
+*.AD1
+*.dd
+*.raw
+case-data/
+reports/

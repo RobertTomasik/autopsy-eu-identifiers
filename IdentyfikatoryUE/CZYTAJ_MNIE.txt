@@ -1,0 +1,127 @@
+IDENTYFIKATORY UE — wersja 1.8
+Moduł File Ingest dla Autopsy, przygotowany z myślą o wersji 4.23.1 / Jython 2.7.
+
+INSTALACJA
+1. Zamknij Autopsy.
+2. Otwórz katalog modułów Pythona (Tools → Python Plugins). Zwykle jest to
+   %APPDATA%\autopsy\dev\python_modules.
+3. Zrób kopię dotychczasowego folderu IdentyfikatoryUE poza katalogiem
+   python_modules. Usuń z katalogu modułów jego starą wersję.
+4. Skopiuj folder IdentyfikatoryUE z tej paczki w całości. W katalogu modułu
+   powinny znajdować się IdentyfikatoryUE.py, wykrywanie_ue.py i stdnum.
+5. Uruchom Autopsy. Nie trzeba zmieniać PipelineConfig.xml ani instalować
+   dodatkowego OCR lub biblioteki. Nie umieszczaj dwóch wersji modułu naraz.
+
+USTAWIENIA I DZIAŁANIE
+* Domyślnie: tekst z Keyword Search. Moduł nie otwiera plików źródłowych,
+  tylko pobiera ich tekst z indeksu Solr, także już rozpoznany przez OCR.
+  Dla skanów PDF warto wcześniej włączyć Embedded File Extractor.
+* Alternatywnie: Otwieraj pliki (bez OCR). Tekst zwykłych dokumentów jest
+  ekstrahowany parserami Autopsy. Skany i obrazy nie są w tym trybie odczytywane.
+  Moduł nigdy sam nie uruchamia OCR.
+* Jeśli historia sprawy nie potwierdza zakończonego Keyword Search dla źródła,
+  pojawia się ostrzeżenie w kopercie i logu, ale moduł działa dalej.
+  Jeśli Keyword Search pracuje równolegle, indeks może jeszcze być niekompletny.
+  Historia nie potwierdza ustawień OCR, Add text to Solr Index ani kompletności
+  indeksu. Panel ustawień może znać stan całej sprawy, nie przyszłego przebiegu.
+* Tag „Nie przeszukano – brak tekstu” dla kwalifikujących się dokumentów/obrazów
+  bez tekstu. Tag „Niepełne przeszukanie – tekst” dla brakujących porcji indeksu
+  lub błędów. Oba można wyłączyć jedną kratką. W trybie indeksu pomija się tag
+  braku tekstu na PDF-ie, jeżeli przeszukano przynajmniej jeden jego wydobyty
+  obraz. Nie oznacza to, że wszystkie strony PDF-u zostały przeszukane.
+  Obrazy niezbadane zachowują własne oznaczenia.
+* Wybór 27 państw i niezależnie trzech grup: osoby, firmy, rachunki.
+  W razie wieloznaczności numerów podatkowych część reguł działa dla obu
+  grup (np. OIB i NIF). Polski NIP należy do grupy firm, PESEL do osób.
+  REGON: zgodnie z wcześniejszymi ustaleniami tylko 9 cyfr.
+* Nie ma poziomów pewności. Wynik to KANDYDAT o zgodnej budowie / sumie
+  kontrolnej, nie dowód nadania numeru ani związku z konkretną osobą.
+* Limit 5000 różnych numerów każdego rodzaju na plik jest edytowalny.
+  Powtórzenie tego samego numeru tego samego rodzaju w pliku nie zajmuje
+  kolejnego miejsca. Przycięcie jest zgłaszane z nazwą i ID pliku oraz
+  liczbą pominiętych numerów według rodzaju. Nie ma dawnego limitu 20 MB.
+  Tekst czytany jest porcjami; ograniczenia ekstraktorów Autopsy i indeksu
+  pozostają w mocy.
+* Domyślnie nie zapisuje się kontekstu. Po zaznaczeniu kratki: do 40 znaków
+  z obu stron pierwszego zapisanego wystąpienia, ze znormalizowanymi odstępami.
+* Po przebiegu pojawia się podsumowanie w kopercie, także przy anulowaniu.
+  Raportowane trafienia obejmują unikatowe (rodzaj, numer) osobno w każdym
+  pliku; tylko pole „nowe zapisane” oznacza nowe wiersze w bazie.
+  Brak tekstu nie jest tym samym co brak identyfikatorów.
+
+WYNIKI I RAPORT
+Tagi plików: PESEL, NIP, REGON, RACHUNEK, IBAN, VAT, numer osobisty,
+numer podatkowy (zależnie od ustawień). Własny typ Data Artifact
+„Identyfikatory” (UE_IDENTYFIKATOR) zawiera: rodzaj, numer zapisany jako
+tekst, wszystkie pasujące państwa i reguły w ramach danego rodzaju,
+ścieżkę, źródło tekstu oraz opcjonalny kontekst.
+W Generate Report (HTML / Excel) wybierz typ Identyfikatory. Autopsy 4.23.1
+obsługuje własne typy Data Artifact oddzielną tabelą/arkuszem. Kolejność
+kolumn i wbudowane kolumny (m.in. plik źródłowy, tagi artefaktu) zależą od Autopsy.
+Moduł taguje PLIKI; nie mnoży automatycznie tagów poszczególnych artefaktów.
+Rzeczywisty wygląd raportu należy potwierdzić na instalacji Autopsy.
+
+Przy ponownych przebiegach nie są dopisywane identyczne wpisy o tym samym
+rodzaju, numerze i zestawie państw w danym pliku. Zmiana państw może dać inny
+zestaw reguł i nowy wpis. Stare trafienia nie są modyfikowane ani kasowane,
+w tym te z wersji 1.7; w szczególności zaznaczenie kontekstu później nie
+dopisywałoby go do już istniejącego identycznego wpisu. Tylko własne automatyczne
+oznaczenia braku tekstu są zdejmowane po udanym odczycie.
+Do testowania wersji 1.8 z czystymi wynikami najlepiej utworzyć nową sprawę.
+
+TEST NA AUTOPSY (zalecany)
+W nowej sprawie jako Logical Files dodaj test_ue.txt oraz test_skan.png
+i test_skan.pdf (folder material_testowy). Oba skany są rastrowe, bez
+warstwy tekstowej, zawierają numery przykładowe z test_ue.txt.
+1. Uruchom File Type Identification, Embedded File Extractor, Keyword Search.
+   W Keyword Search: Enable OCR, Add text to Solr Index; wyłącz wymaganie
+   >100 KB i opcję indeksowania wyłącznie tekstu z OCR. Nie uruchamiaj jeszcze
+   Identyfikatorów UE.
+2. Po zakończeniu uruchom Identyfikatory UE, tryb Tekst z Keyword Search,
+   wybierz tylko PL, wszystkie trzy kategorie. Nie otwieraj plików.
+3. Oczekuj dla test_ue.txt: PESEL, NIP, REGON, RACHUNEK, po jednym wyniku.
+   Dla PNG i obrazu wydobytego z PDF oczekuj tych samych czterech numerów,
+   o ile Keyword Search poprawnie rozpoznał skany. Sprawdź kopertę oraz
+   tagi i tabelę Identyfikatory. PDF nie powinien dostać tagu brak tekstu,
+   jeśli jego wydobyty obraz został przeszukany w tym przebiegu.
+4. Wygeneruj raport HTML i Excel; upewnij się, że długi rachunek i zera nie
+   zmieniły się w zapisie i że wszystkie trafienia są w tabeli.
+5. Na nowej sprawie bez Keyword Search wybierz Otwieraj pliki (bez OCR):
+   test_ue.txt powinien dać te same cztery wyniki, bez trafień w samych skanach.
+6. Przy problemie: Help → Open Log Folder, przekaż aktualny autopsy.log.0
+   z tej SPRAWY TESTOWEJ lub linie z Identyfikatory UE. Nie przesyłaj danych
+   z rzeczywistej sprawy.
+
+WERYFIKACJA I OGRANICZENIA
+* Testy detektora wykonano w Pythonie 3 i Jythonie 2.7.3, w tym odczyt
+  numeru za granicą 20 MiB, porcje, filtry, deduplikację i limit.
+* Test integracyjny wykonano w Jythonie 2.7.3 na rzeczywistym Swingu
+  oraz symulowanym API Autopsy — sprawdzono dwa tryby, tagi, artefakty,
+  brak tekstu, skan PDF z wydobytym obrazem, podsumowanie i powtórny przebieg.
+* Po przygotowaniu wersji 1.8 wykonano podstawowe testy w rzeczywistym
+  Autopsy 4.23.1 (Windows), w tym raport Excel; patrz sekcja PUBLICZNA DYSTRYBUCJA.
+* Kod integracji oparto na API i źródłach Autopsy 4.23.1 (IngestJobContext,
+  Server, Chunker, TextExtractorFactory, TableReportGenerator) oraz API
+  Sleuth Kit Java. Nie wymusza on zmian konfiguracji Autopsy.
+* Biblioteka python-stdnum 1.20 z paczki wejściowej, włącznie z poprawkami
+  dostarczonymi przez poprzedniego autora, pozostaje w paczce z licencją.
+  Zasięg identyfikatorów osobistych nie obejmuje pełnego katalogu dokumentów
+  i numerów każdego kraju; np. nie ma pełnej obsługi osobistych numerów CY,
+  LU, LV, MT, HU ani 9-cyfrowych czeskich/słowackich RČ bez cyfry kontrolnej.
+  Zachowano zasadniczy katalog algorytmów wersji 1.7. Korekty OCR i inne
+  nietypowe zapisy (np. błędne znaki, złożone separatory) mogą zostać pominięte.
+* Moduł nie wykonuje zapytań do rejestrów publicznych, nie potwierdza
+  prawdziwości identyfikatora, nie przesyła danych do sieci.
+
+Testy regresji w folderze testy (dla osób technicznych); nie są osobnym modułem.
+
+PUBLICZNA DYSTRYBUCJA
+Autor i opiekun projektu: Robert Tomasik. Projekt jest inicjatywą prywatną,
+opracowaną z udziałem narzędzi AI. Kod projektu: Apache License 2.0
+(LICENSE.txt). Biblioteka python-stdnum zachowuje LGPL-2.1-or-later
+(LICENCJA_stdnum.txt, THIRD_PARTY_NOTICES.md).
+Po pierwszej wersji instrukcji wykonano podstawowe testy w rzeczywistym
+Autopsy 4.23.1 w Windows: oba tryby, zapis kontekstu, tagi, 8 trafień
+ze skanów, raport Excel zachowujący 26 cyfr NRB, ponowienie bez duplikatów.
+Nie testowano jeszcze raportu HTML, pełnej obsługi zagranicznych numerów
+w rzeczywistym Autopsy ani dużych zbiorów danych.
